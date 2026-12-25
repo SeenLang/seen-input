@@ -1,0 +1,98 @@
+// Keyboard state tracker for seen_input
+// Tracks key down/pressed/released state per scancode
+
+let MAX_KEYS = 512
+
+class Keyboard {
+    var keysDown: Array<Int>
+    var keysPressed: Array<Int>
+    var keysReleased: Array<Int>
+
+    static fun new() r: Keyboard {
+        var down = Array<Int>()
+        var pressed = Array<Int>()
+        var released = Array<Int>()
+
+        // Initialize all 512 entries to 0
+        for i in 0..MAX_KEYS {
+            down.push(0)
+            pressed.push(0)
+            released.push(0)
+        }
+
+        return Keyboard {
+            keysDown: down,
+            keysPressed: pressed,
+            keysReleased: released
+        }
+    }
+
+    // Call at the start of each frame to reset per-frame state
+    fun update() {
+        for i in 0..MAX_KEYS {
+            this.keysPressed.set(i, 0)
+            this.keysReleased.set(i, 0)
+        }
+    }
+
+    fun handleKeyDown(scancode: Int) {
+        if scancode < 0 {
+            return
+        }
+        if scancode >= MAX_KEYS {
+            return
+        }
+
+        // Only register as "pressed" if it was not already down
+        let wasDown = this.keysDown.get(scancode)
+        if wasDown == 0 {
+            this.keysPressed.set(scancode, 1)
+        }
+        this.keysDown.set(scancode, 1)
+    }
+
+    fun handleKeyUp(scancode: Int) {
+        if scancode < 0 {
+            return
+        }
+        if scancode >= MAX_KEYS {
+            return
+        }
+
+        this.keysDown.set(scancode, 0)
+        this.keysReleased.set(scancode, 1)
+    }
+
+    // Returns 1 if the key is currently held down, 0 otherwise
+    fun isDown(scancode: Int) r: Int {
+        if scancode < 0 {
+            return 0
+        }
+        if scancode >= MAX_KEYS {
+            return 0
+        }
+        return this.keysDown.get(scancode)
+    }
+
+    // Returns 1 if the key was just pressed this frame, 0 otherwise
+    fun isPressed(scancode: Int) r: Int {
+        if scancode < 0 {
+            return 0
+        }
+        if scancode >= MAX_KEYS {
+            return 0
+        }
+        return this.keysPressed.get(scancode)
+    }
+
+    // Returns 1 if the key was just released this frame, 0 otherwise
+    fun isReleased(scancode: Int) r: Int {
+        if scancode < 0 {
+            return 0
+        }
+        if scancode >= MAX_KEYS {
+            return 0
+        }
+        return this.keysReleased.get(scancode)
+    }
+}

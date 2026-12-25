@@ -1,0 +1,94 @@
+// Combined input manager for seen_input.
+// Reuses the shared keyboard, mouse, and window event modules directly.
+
+class InputManager {
+    var keyboard: Keyboard
+    var mouse: Mouse
+
+    static fun new() r: InputManager {
+        return InputManager {
+            keyboard: Keyboard.new(),
+            mouse: Mouse.new()
+        }
+    }
+
+    fun beginFrame() {
+        this.keyboard.update()
+        this.mouse.update()
+    }
+
+    fun processEvent(event: Event) {
+        let t = event.eventType
+
+        if t == EVENT_KEY_DOWN {
+            this.keyboard.handleKeyDown(event.keyEvent.scancode)
+            return
+        }
+
+        if t == EVENT_KEY_UP {
+            this.keyboard.handleKeyUp(event.keyEvent.scancode)
+            return
+        }
+
+        if t == EVENT_MOUSE_MOTION {
+            this.mouse.handleMotion(
+                event.mouseEvent.x,
+                event.mouseEvent.y,
+                event.mouseEvent.deltaX,
+                event.mouseEvent.deltaY
+            )
+            return
+        }
+
+        if t == EVENT_MOUSE_BUTTON_DOWN {
+            this.mouse.handleButton(event.mouseEvent.button, 1)
+            return
+        }
+
+        if t == EVENT_MOUSE_BUTTON_UP {
+            this.mouse.handleButton(event.mouseEvent.button, 0)
+            return
+        }
+
+        if t == EVENT_MOUSE_WHEEL {
+            this.mouse.handleScroll(event.wheelEvent.deltaX as Int, event.wheelEvent.deltaY as Int)
+            return
+        }
+    }
+
+    fun isKeyDown(scancode: Int) r: Int {
+        return this.keyboard.isDown(scancode)
+    }
+
+    fun isKeyPressed(scancode: Int) r: Int {
+        return this.keyboard.isPressed(scancode)
+    }
+
+    fun isKeyReleased(scancode: Int) r: Int {
+        return this.keyboard.isReleased(scancode)
+    }
+
+    fun isMouseButtonDown(button: Int) r: Int {
+        return this.mouse.isButtonDown(button)
+    }
+
+    fun isMouseButtonPressed(button: Int) r: Int {
+        return this.mouse.isButtonPressed(button)
+    }
+
+    fun getMouseX() r: Int {
+        return this.mouse.getX()
+    }
+
+    fun getMouseY() r: Int {
+        return this.mouse.getY()
+    }
+
+    fun getMouseDeltaX() r: Int {
+        return this.mouse.getDeltaX()
+    }
+
+    fun getMouseDeltaY() r: Int {
+        return this.mouse.getDeltaY()
+    }
+}

@@ -1,0 +1,25 @@
+manifest-version = 1
+
+[project]
+name = "seen_input"
+version = "0.1.0"
+language = "en"
+description = "Keyboard and mouse input state for Seen applications"
+modules = [
+    "src/keyboard.seen",
+    "src/mouse.seen"
+]
+license = "Apache-2.0"
+repository = "https://github.com/SeenLang/seen-input"
+edition = "2025"
+
+[package]
+identity = "seen/input"
+visibility = "public"
+include = ["src/**/*.seen", "README.md", "LICENSE"]
+assets = []
+capabilities = []
+
+[dependencies]
+
+[native.dependencies]

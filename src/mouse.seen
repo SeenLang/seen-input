@@ -1,0 +1,151 @@
+// Mouse state tracker for seen_input
+// Tracks position, delta, scroll, and button state
+
+let MAX_MOUSE_BUTTONS = 5
+
+class Mouse {
+    var x: Int
+    var y: Int
+    var deltaX: Int
+    var deltaY: Int
+    var scrollX: Int
+    var scrollY: Int
+    var buttonsDown: Array<Int>
+    var buttonsPressed: Array<Int>
+    var buttonsReleased: Array<Int>
+
+    static fun new() r: Mouse {
+        var down = Array<Int>()
+        var pressed = Array<Int>()
+        var released = Array<Int>()
+
+        // Initialize 5 button slots to 0
+        for i in 0..MAX_MOUSE_BUTTONS {
+            down.push(0)
+            pressed.push(0)
+            released.push(0)
+        }
+
+        return Mouse {
+            x: 0,
+            y: 0,
+            deltaX: 0,
+            deltaY: 0,
+            scrollX: 0,
+            scrollY: 0,
+            buttonsDown: down,
+            buttonsPressed: pressed,
+            buttonsReleased: released
+        }
+    }
+
+    // Call at the start of each frame to reset per-frame deltas
+    fun update() {
+        this.deltaX = 0
+        this.deltaY = 0
+        this.scrollX = 0
+        this.scrollY = 0
+
+        for i in 0..MAX_MOUSE_BUTTONS {
+            this.buttonsPressed.set(i, 0)
+            this.buttonsReleased.set(i, 0)
+        }
+    }
+
+    fun handleMotion(x: Int, y: Int, dx: Int, dy: Int) {
+        this.x = x
+        this.y = y
+        this.deltaX = this.deltaX + dx
+        this.deltaY = this.deltaY + dy
+    }
+
+    // button: 1=left, 2=middle, 3=right, 4=x1, 5=x2
+    // down: 1=pressed, 0=released
+    fun handleButton(button: Int, down: Int) {
+        // SDL buttons are 1-indexed, array is 0-indexed
+        let idx = button - 1
+        if idx < 0 {
+            return
+        }
+        if idx >= MAX_MOUSE_BUTTONS {
+            return
+        }
+
+        if down == 1 {
+            let wasDown = this.buttonsDown.get(idx)
+            if wasDown == 0 {
+                this.buttonsPressed.set(idx, 1)
+            }
+            this.buttonsDown.set(idx, 1)
+        } else {
+            this.buttonsDown.set(idx, 0)
+            this.buttonsReleased.set(idx, 1)
+        }
+    }
+
+    fun handleScroll(dx: Int, dy: Int) {
+        this.scrollX = this.scrollX + dx
+        this.scrollY = this.scrollY + dy
+    }
+
+    // Returns 1 if button is currently held, 0 otherwise
+    // button: 1=left, 2=middle, 3=right, 4=x1, 5=x2
+    fun isButtonDown(button: Int) r: Int {
+        let idx = button - 1
+        if idx < 0 {
+            return 0
+        }
+        if idx >= MAX_MOUSE_BUTTONS {
+            return 0
+        }
+        return this.buttonsDown.get(idx)
+    }
+
+    // Returns 1 if button was just pressed this frame
+    fun isButtonPressed(button: Int) r: Int {
+        let idx = button - 1
+        if idx < 0 {
+            return 0
+        }
+        if idx >= MAX_MOUSE_BUTTONS {
+            return 0
+        }
+        return this.buttonsPressed.get(idx)
+    }
+
+    // Returns 1 if button was just released this frame
+    fun isButtonReleased(button: Int) r: Int {
+        let idx = button - 1
+        if idx < 0 {
+            return 0
+        }
+        if idx >= MAX_MOUSE_BUTTONS {
+            return 0
+        }
+        return this.buttonsReleased.get(idx)
+    }
+
+    fun getX() r: Int {
+        return this.x
+    }
+
+    fun getY() r: Int {
+        return this.y
+    }
+
+    fun getDeltaX() r: Int {
+        return this.deltaX
+    }
+
+    fun getDeltaY() r: Int {
+        return this.deltaY
+    }
+
+    fun getScrollX() r: Int {
+        return this.scrollX
+    }
+
+    fun getScrollY() r: Int {
+        return this.scrollY
+    }
+}
