@@ -1,0 +1,142 @@
+// Gamepad state (E5). Buttons and axes follow SDL3's SDL_GamepadButton and
+// SDL_GamepadAxis order, so the engine copies SDL's values straight in each
+// frame. Pure, so it tests headless.
+
+let GAMEPAD_BUTTON_SOUTH = 0
+let GAMEPAD_BUTTON_EAST = 1
+let GAMEPAD_BUTTON_WEST = 2
+let GAMEPAD_BUTTON_NORTH = 3
+let GAMEPAD_BUTTON_BACK = 4
+let GAMEPAD_BUTTON_GUIDE = 5
+let GAMEPAD_BUTTON_START = 6
+let GAMEPAD_BUTTON_LEFT_STICK = 7
+let GAMEPAD_BUTTON_RIGHT_STICK = 8
+let GAMEPAD_BUTTON_LEFT_SHOULDER = 9
+let GAMEPAD_BUTTON_RIGHT_SHOULDER = 10
+let GAMEPAD_BUTTON_DPAD_UP = 11
+let GAMEPAD_BUTTON_DPAD_DOWN = 12
+let GAMEPAD_BUTTON_DPAD_LEFT = 13
+let GAMEPAD_BUTTON_DPAD_RIGHT = 14
+let GAMEPAD_BUTTON_COUNT = 26
+
+let GAMEPAD_AXIS_LEFT_X = 0
+let GAMEPAD_AXIS_LEFT_Y = 1
+let GAMEPAD_AXIS_RIGHT_X = 2
+let GAMEPAD_AXIS_RIGHT_Y = 3
+let GAMEPAD_AXIS_LEFT_TRIGGER = 4
+let GAMEPAD_AXIS_RIGHT_TRIGGER = 5
+let GAMEPAD_AXIS_COUNT = 6
+
+let GAMEPAD_STICK_DEAD_ZONE = 0.2
+let GAMEPAD_TRIGGER_DEAD_ZONE = 0.05
+
+class GamepadState {
+    // SDL joystick instance id and SDL_Gamepad handle (0 when closed).
+    var instanceId: Int
+    var handle: Int
+    var name: String
+    var buttons: Array<Int>
+    var previousButtons: Array<Int>
+    // Dead-zoned: sticks -1..1 (+Y down, as SDL reports), triggers 0..1.
+    var axes: Array<Float>
+
+    static fun new(instanceId: Int, handle: Int, name: String) r: GamepadState {
+        var buttons = Array<Int>()
+        var previous = Array<Int>()
+        for i in 0..GAMEPAD_BUTTON_COUNT {
+            buttons.push(0)
+            previous.push(0)
+        }
+        var axes = Array<Float>()
+        for i in 0..GAMEPAD_AXIS_COUNT {
+            axes.push(0.0)
+        }
+        return GamepadState {
+            instanceId: instanceId,
+            handle: handle,
+            name: name,
+            buttons: buttons,
+            previousButtons: previous,
+            axes: axes
+        }
+    }
+
+    // Call once per frame before setting this frame's values.
+    fun beginFrame() {
+        for i in 0..GAMEPAD_BUTTON_COUNT {
+            this.previousButtons.set(i, this.buttons.get(i))
+        }
+    }
+
+    fun setButton(button: Int, down: Bool) {
+        if button < 0 || button >= GAMEPAD_BUTTON_COUNT { return }
+        if down {
+            this.buttons.set(button, 1)
+        } else {
+            this.buttons.set(button, 0)
+        }
+    }
+
+    // Raw SDL axes; the sticks get a radial dead zone, triggers a linear one.
+    fun setAxesRaw(raw: Array<Int>) {
+        if raw.length() < GAMEPAD_AXIS_COUNT { return }
+        let left = gamepadStickDeadZone(gamepadAxisNormalize(raw.get(0)), gamepadAxisNormalize(raw.get(1)), GAMEPAD_STICK_DEAD_ZONE)
+        let right = gamepadStickDeadZone(gamepadAxisNormalize(raw.get(2)), gamepadAxisNormalize(raw.get(3)), GAMEPAD_STICK_DEAD_ZONE)
+        this.axes.set(GAMEPAD_AXIS_LEFT_X, left.get(0))
+        this.axes.set(GAMEPAD_AXIS_LEFT_Y, left.get(1))
+        this.axes.set(GAMEPAD_AXIS_RIGHT_X, right.get(0))
+        this.axes.set(GAMEPAD_AXIS_RIGHT_Y, right.get(1))
+        this.axes.set(GAMEPAD_AXIS_LEFT_TRIGGER, gamepadTriggerDeadZone(gamepadAxisNormalize(raw.get(4)), GAMEPAD_TRIGGER_DEAD_ZONE))
+        this.axes.set(GAMEPAD_AXIS_RIGHT_TRIGGER, gamepadTriggerDeadZone(gamepadAxisNormalize(raw.get(5)), GAMEPAD_TRIGGER_DEAD_ZONE))
+    }
+
+    fun isDown(button: Int) r: Bool {
+        if button < 0 || button >= GAMEPAD_BUTTON_COUNT { return false }
+        return this.buttons.get(button) == 1
+    }
+
+    fun wasPressed(button: Int) r: Bool {
+        if button < 0 || button >= GAMEPAD_BUTTON_COUNT { return false }
+        return this.buttons.get(button) == 1 && this.previousButtons.get(button) == 0
+    }
+
+    fun wasReleased(button: Int) r: Bool {
+        if button < 0 || button >= GAMEPAD_BUTTON_COUNT { return false }
+        return this.buttons.get(button) == 0 && this.previousButtons.get(button) == 1
+    }
+
+    fun axis(index: Int) r: Float {
+        if index < 0 || index >= GAMEPAD_AXIS_COUNT { return 0.0 }
+        return this.axes.get(index)
+    }
+}
+
+// SDL's -32768..32767 to -1..1.
+fun gamepadAxisNormalize(raw: Int) r: Float {
+    if raw < 0 { return (raw as Float) / 32768.0 }
+    return (raw as Float) / 32767.0
+}
+
+// Radial dead zone, rescaled so motion starts from 0 at its edge and the
+// stick still reaches 1 at full tilt. Returns [x, y].
+fun gamepadStickDeadZone(x: Float, y: Float, deadZone: Float) r: Array<Float> {
+    var out = Array<Float>()
+    let magnitude = (x * x + y * y).sqrt()
+    if magnitude <= deadZone || magnitude <= 0.0 {
+        out.push(0.0)
+        out.push(0.0)
+        return out
+    }
+    var scaled = (magnitude - deadZone) / (1.0 - deadZone)
+    if scaled > 1.0 { scaled = 1.0 }
+    out.push(x / magnitude * scaled)
+    out.push(y / magnitude * scaled)
+    return out
+}
+
+fun gamepadTriggerDeadZone(value: Float, deadZone: Float) r: Float {
+    if value <= deadZone { return 0.0 }
+    var scaled = (value - deadZone) / (1.0 - deadZone)
+    if scaled > 1.0 { scaled = 1.0 }
+    return scaled
+}
